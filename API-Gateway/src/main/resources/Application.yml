@@ -1,0 +1,46 @@
+eureka:
+  instance:
+    prefer-ip-address: true
+
+  client:
+    register-with-eureka: true
+    fetch-registry: true
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+
+            # Student Management Service
+            - id: STUDENT-MANAGEMENT
+              uri: lb://STUDENT-MANAGEMENT
+              predicates:
+                - Path=/student/**
+              filters:
+                - AuthFilter
+                - name: CircuitBreaker
+                  args:
+                    name: STUDENT-MANAGEMENT
+                    fallbackUri: forward:/studentServiceFallback
+
+            # Address Management Service
+            - id: ADDRESS_MANAGEMENT
+              uri: http://localhost:8083/address
+              predicates:
+                - Path=/address/**
+              filters:
+                - AuthFilter
+                - name: CircuitBreaker
+                  args:
+                    name: ADDRESS-MANAGEMENT
+                    fallbackUri: forward:/addressServiceFallback
+
+            # Security Authentication Service
+            - id: SECURITY-AUTH
+              uri: lb://SECURITY-AUTH
+              predicates:
+                - Path=/auth/**
